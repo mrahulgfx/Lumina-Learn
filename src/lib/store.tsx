@@ -1,5 +1,3 @@
-"use client";
-
 import React, {
   createContext,
   useContext,
@@ -32,7 +30,9 @@ function load(): AppState {
       const parsed = JSON.parse(raw);
       return { ...seedState, ...parsed, preferences: { ...seedState.preferences, ...parsed.preferences } };
     }
-  } catch {}
+  } catch {
+    return seedState;
+  }
   return seedState;
 }
 
@@ -44,7 +44,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {}
+    } catch {
+      // Keep the workspace usable when storage is unavailable.
+    }
   }, [state]);
 
   const update = useCallback((patch: Partial<AppState>) => {

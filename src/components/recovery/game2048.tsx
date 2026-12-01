@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useCallback, useEffect, useState } from "react";
 
 type GameProps = { onEnd: (score: number) => void };
@@ -108,7 +106,7 @@ export function Game2048({ onEnd }: GameProps) {
     <div className="flex flex-col items-center">
       <div className="mb-3 flex w-full max-w-[280px] items-center justify-between text-sm text-muted-foreground">
         <span>Score: {score}</span>
-        {won && <span className="text-emerald-400 font-medium">2048!</span>}
+        {won && <span className="text-emerald-800 dark:text-emerald-300 font-medium">2048!</span>}
       </div>
       <div className="grid grid-cols-4 gap-1.5 rounded-lg bg-secondary p-1.5" style={{ width: 280 }}>
         {board.map((v, i) => (

@@ -1,5 +1,3 @@
-"use client";
-
 import React from "react";
 import { useStore } from "@/lib/store";
 import { PageHeader, Section } from "@/components/shared/ui";

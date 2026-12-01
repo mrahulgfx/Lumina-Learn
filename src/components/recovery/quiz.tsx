@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -92,10 +90,10 @@ export function QuizGame({ onEnd }: GameProps) {
                 ? "border-border bg-secondary hover:border-primary/40"
                 : selected === i
                 ? i === q.answer
-                  ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-400"
+                  ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
                   : "border-destructive/50 bg-destructive/10 text-destructive"
                 : i === q.answer && selected !== null
-                ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-400"
+                ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
                 : "border-border opacity-50"
             )}
           >

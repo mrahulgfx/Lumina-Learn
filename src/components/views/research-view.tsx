@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
 import { uid } from "@/lib/types";
@@ -235,7 +233,7 @@ export function ResearchView() {
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="font-medium">{paper.title}</h3>
                           {paper.rating > 0 && (
-                            <span className="flex items-center gap-1 text-xs text-amber-400">
+                            <span className="flex items-center gap-1 text-xs text-amber-800 dark:text-amber-300">
                               <Star className="h-3 w-3 fill-amber-400" />
                               {paper.rating}
                             </span>

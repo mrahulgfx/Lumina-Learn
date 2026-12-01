@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
 import { uid } from "@/lib/types";
@@ -26,11 +24,11 @@ const TYPE_META: Record<
   KnowledgeItem["type"],
   { label: string; icon: React.ReactNode; color: string }
 > = {
-  note: { label: "Note", icon: <StickyNote className="h-4 w-4" />, color: "text-cyan-400" },
+  note: { label: "Note", icon: <StickyNote className="h-4 w-4" />, color: "text-cyan-800 dark:text-cyan-300" },
   concept: { label: "Concept", icon: <Lightbulb className="h-4 w-4" />, color: "text-primary" },
-  bookmark: { label: "Bookmark", icon: <Bookmark className="h-4 w-4" />, color: "text-amber-400" },
-  question: { label: "Question", icon: <HelpCircle className="h-4 w-4" />, color: "text-pink-400" },
-  reference: { label: "Reference", icon: <Link2 className="h-4 w-4" />, color: "text-emerald-400" },
+  bookmark: { label: "Bookmark", icon: <Bookmark className="h-4 w-4" />, color: "text-amber-800 dark:text-amber-300" },
+  question: { label: "Question", icon: <HelpCircle className="h-4 w-4" />, color: "text-pink-700 dark:text-pink-300" },
+  reference: { label: "Reference", icon: <Link2 className="h-4 w-4" />, color: "text-emerald-800 dark:text-emerald-300" },
 };
 
 export function KnowledgeView() {

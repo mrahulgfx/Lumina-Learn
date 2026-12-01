@@ -6,11 +6,14 @@ import {
   BarChart3,
   Timer,
   Gamepad2,
+  Settings,
   type LucideIcon,
 } from "lucide-react";
 
+export type ViewId = "dashboard" | "study" | "research" | "knowledge" | "analytics" | "focus" | "games" | "settings";
+
 export type NavItem = {
-  id: string;
+  id: ViewId;
   label: string;
   icon: LucideIcon;
   hint: string;
@@ -24,6 +27,9 @@ export const NAV_ITEMS: NavItem[] = [
   { id: "analytics", label: "Analytics", icon: BarChart3, hint: "Progress insights" },
   { id: "focus", label: "Focus", icon: Timer, hint: "Deep work sessions" },
   { id: "games", label: "Recovery Room", icon: Gamepad2, hint: "Controlled recreation" },
+  { id: "settings", label: "Settings", icon: Settings, hint: "Workspace preferences" },
 ];
 
-export const SETTINGS_ID = "settings";
+export function viewPath(view: ViewId) {
+  return view === "dashboard" ? "/" : `/${view}`;
+}

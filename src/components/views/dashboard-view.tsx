@@ -1,315 +1,251 @@
-"use client";
-
-import React, { useMemo, useState, useSyncExternalStore } from "react";
-
-// Returns `false` on the server and during hydration, then `true` on the
-// client. Used to defer locale/time-dependent rendering so the server and
-// client never produce mismatched text.
-const emptySubscribe = () => () => {};
-function useMounted() {
-  return useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false
-  );
-}
+import { useState, type CSSProperties } from "react";
+import { Link } from "react-router";
+import {
+  ArrowRight,
+  BookOpen,
+  CalendarDays,
+  CircleDot,
+  Clock3,
+  FlaskConical,
+  Gamepad2,
+  Play,
+  RotateCcw,
+  Sparkles,
+  Target,
+} from "lucide-react";
 import { useStore } from "@/lib/store";
 import { greeting, formatDuration } from "@/lib/format";
 import {
+  findTopic,
   studyTodayMin,
   nextBestAction,
   unreadPapers,
   perSubjectMinutes,
 } from "@/lib/selectors";
-import { Progress } from "@/components/ui/progress";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Section } from "@/components/shared/ui";
 import { SessionModal } from "@/components/shared/session-modal";
-import {
-  ArrowRight,
-  Play,
-  FlaskConical,
-  CalendarClock,
-} from "lucide-react";
-import type { ViewId } from "@/components/layout/shell";
+import { cn } from "@/lib/utils";
 
-export function DashboardView({
-  onNavigate,
-}: {
-  onNavigate: (v: ViewId) => void;
-}) {
+const planStyles = {
+  study: { icon: BookOpen, tone: "violet" },
+  research: { icon: FlaskConical, tone: "teal" },
+  revision: { icon: RotateCcw, tone: "amber" },
+  optional: { icon: CircleDot, tone: "blue" },
+};
+
+const subjectColors = ["var(--color-primary)", "#8272dc", "#48a59c", "#db9a4e"];
+
+export function DashboardView() {
   const { state } = useStore();
-  const prefs = state.preferences;
+  const [sessionOpen, setSessionOpen] = useState(false);
   const today = new Date();
-  const mounted = useMounted();
-
-  const todayMin = useMemo(() => studyTodayMin(state), [state]);
-  const goal = prefs.dailyGoalMin;
-  const pct = Math.min(100, Math.round((todayMin / goal) * 100));
-  const next = useMemo(() => nextBestAction(state), [state]);
-  const unread = useMemo(() => unreadPapers(state), [state]);
-
-  const [sessionTopic, setSessionTopic] = useState<{
-    id: string;
-    name: string;
-    subject?: string;
-  } | null>(null);
-
-  const distribution = useMemo(() => perSubjectMinutes(state), [state]);
-  const totalDist = distribution.reduce((a, d) => a + d.min, 0);
-
-  const recoveryAvailable = dailyRecreationAvailable(state);
+  const todayMin = studyTodayMin(state);
+  const goal = state.preferences.dailyGoalMin;
+  const pct = goal > 0 ? Math.min(100, Math.round((todayMin / goal) * 100)) : 100;
+  const next = nextBestAction(state);
+  const nextTopic = next?.topicId ? findTopic(state, next.topicId) : undefined;
+  const unread = unreadPapers(state);
+  const recovery = dailyRecreationAvailable(state);
+  const distribution = perSubjectMinutes(state);
+  const totalDist = distribution.reduce((total, subject) => total + subject.min, 0);
+  const studiedSubjects = distribution
+    .filter((entry) => entry.subject && entry.min > 0)
+    .sort((a, b) => b.min - a.min);
+  const plan = [...state.plan].sort((a, b) => a.priority - b.priority);
+  const planDuration = plan.reduce((total, item) => total + item.durationMin, 0);
 
   return (
-    <div className="space-y-8">
-      {/* Greeting */}
-      <div>
-        <p className="text-sm text-muted-foreground">
-          {mounted
-            ? today.toLocaleDateString([], {
-                weekday: "long",
-                month: "long",
-                day: "numeric",
-              })
-            : "\u00A0"}
+    <div className="dashboard space-y-6">
+      <div className="space-y-2.5">
+        <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+          <CalendarDays className="size-4 text-primary" aria-hidden="true" />
+          <time dateTime={today.toISOString()}>
+            {today.toLocaleDateString(undefined, {
+              weekday: "long", month: "long", day: "numeric",
+            })}
+          </time>
         </p>
-        <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight md:text-4xl">
-          {mounted ? `${greeting()}, ${prefs.userName}.` : "\u00A0"}
+        <h1 className="font-display text-[clamp(1.9rem,4vw,3rem)] leading-[1.08] font-semibold tracking-[-0.045em] break-words">
+          {greeting()}, {state.preferences.userName}.
         </h1>
       </div>
 
-      {/* Focus card */}
-      <Card className="relative overflow-hidden p-6 neon-glow">
-        <div
-          className="absolute inset-0 opacity-40"
-          style={{
-            background:
-              "radial-gradient(600px 220px at 90% -20%, hsl(var(--primary) / 0.25), transparent 60%)",
-          }}
-        />
-        <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Your focus today
-            </p>
-            <div className="mt-2 flex items-end gap-3">
-              <span className="font-display text-5xl font-semibold tracki">
-                {pct}%
-              </span>
-              <div className="pb-1.5 text-sm text-muted-foreground">
-                <div className="text-lg font-semibold text-foreground">
-                  {formatDuration(todayMin)}{" "}
-                  <span className="text-sm font-normal text-muted-foreground">
-                    studied
-                  </span>
-                </div>
-                <div className="text-xs">
-                  {todayMin >= goal
-                    ? "Goal reached — great work."
-                    : `${formatDuration(goal - todayMin)} to go`}
-                </div>
-              </div>
-            </div>
-            <div className="mt-4 w-full max-w-sm">
-              <Progress value={pct} />
-            </div>
+      <div className="dashboard-grid">
+        <section className="dashboard-hero relative isolate flex min-h-60 flex-col items-start justify-center overflow-hidden rounded-2xl px-5 py-6 sm:px-7 sm:py-7" aria-labelledby="next-up">
+          <div className="hero-art" aria-hidden="true">
+            <span className="hero-orbit hero-orbit-outer" />
+            <span className="hero-orbit hero-orbit-inner" />
+            <span className="hero-book">
+              <BookOpen className="size-12" strokeWidth={1.2} />
+            </span>
+            <Sparkles className="hero-sparkle size-6" strokeWidth={1.5} />
           </div>
-          <div className="flex flex-col gap-2">
-            <Badge variant={todayMin >= goal ? "success" : "default"} className="self-start">
-              {todayMin >= goal ? "On track" : "In progress"}
-            </Badge>
-            <span className="text-xs text-muted-foreground">
-              Today&apos;s goal: {formatDuration(goal)}
+          <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] uppercase">
+            <Sparkles className="size-4" aria-hidden="true" />
+            Next up
+          </p>
+          <div className="mt-4 max-w-sm sm:max-w-[66%]">
+            <h2 id="next-up" className="font-display text-[clamp(1.5rem,2.9vw,2.25rem)] leading-tight font-semibold tracking-[-0.035em] break-words">
+              {nextTopic?.name ?? next?.title ?? "You’re all caught up"}
+            </h2>
+            <p className="hero-detail mt-2 text-sm leading-relaxed">
+              {nextTopic?.subject && <>{nextTopic.subject.name} · </>}
+              {next?.reason || "Add a study topic or research paper to get a recommendation."}
+            </p>
+          </div>
+          {next && (
+            <div className="mt-5 flex flex-wrap items-center gap-3 sm:gap-4">
+              {nextTopic ? (
+                <Button className="hero-action" onClick={() => setSessionOpen(true)}>
+                  <Play className="size-4" aria-hidden="true" />
+                  Start session
+                </Button>
+              ) : (
+                <Link to="/research" className={buttonVariants({ className: "hero-action" })}>
+                  Open research <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+              )}
+              <span className="hero-detail flex items-center gap-1.5 text-xs font-medium">
+                <Clock3 className="size-3.5" aria-hidden="true" /> {next.durationMin} min
+              </span>
+            </div>
+          )}
+        </section>
+
+        <Card className="flex flex-col justify-between gap-5 p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold tracking-tight">Daily goal</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{formatDuration(goal)} study target</p>
+            </div>
+            <span className="dashboard-icon tone-violet">
+              <Target className="size-5" aria-hidden="true" />
             </span>
           </div>
-        </div>
-      </Card>
-
-      {/* Next up */}
-      <Section title="NEXT UP">
-        {next ? (
-          <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary neon-glow">
-                <CalendarClock className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  Recommended
-                </p>
-                <h3 className="mt-0.5 font-display text-lg font-semibold">
-                  {next.title}
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  {next.reason} · {next.durationMin} min estimated
-                </p>
-              </div>
-            </div>
-            <Button
-              size="lg"
-              onClick={() =>
-                next.topicId &&
-                setSessionTopic({
-                  id: next.topicId,
-                  name: next.title.split("— ")[1] || next.title,
-                  subject: next.title.split("— ")[0]?.replace("Study ", ""),
-                })
-              }
+          <div className="flex flex-wrap items-center gap-4">
+            <div
+              className="goal-ring text-lg font-semibold tabular-nums"
+              style={{ "--goal-progress": `${pct}%` } as CSSProperties}
+              role="progressbar"
+              aria-label="Daily study goal"
+              aria-valuenow={pct}
+              aria-valuemin={0}
+              aria-valuemax={100}
             >
-              <Play className="h-4 w-4" /> Start
-            </Button>
-          </Card>
-        ) : (
-          <Card className="p-5 text-sm text-muted-foreground">
-            You&apos;re all caught up. Add study sessions or research to get a next action.
-          </Card>
-        )}
-      </Section>
-
-      {/* Today's plan */}
-      <Section
-        title="TODAY'S PLAN"
-        action={
-          <Button variant="ghost" size="sm" onClick={() => onNavigate("study")}>
-            Change plan <ArrowRight className="h-3.5 w-3.5" />
-          </Button>
-        }
-      >
-        <Card className="divide-y divide-border/60">
-          {state.plan.map((p) => {
-            const catColor =
-              p.category === "study"
-                ? "text-primary"
-                : p.category === "research"
-                ? "text-cyan-400"
-                : p.category === "revision"
-                ? "text-amber-400"
-                : "text-muted-foreground";
-            return (
-              <div
-                key={p.id}
-                className="flex items-center gap-4 px-5 py-3"
-              >
-                <span className="w-5 text-center text-sm font-semibold text-muted-foreground">
-                  {p.priority}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className={`text-sm font-medium ${catColor}`}>{p.title}</span>
-                    <Badge variant="secondary" className="text-[10px]">
-                      {p.category}
-                    </Badge>
-                  </div>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {p.detail}
-                  </p>
-                </div>
-                <span className="shrink-0 text-sm text-muted-foreground">
-                  {p.durationMin}m
-                </span>
-              </div>
-            );
-          })}
-        </Card>
-      </Section>
-
-      {/* Two column: research + recovery */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Section title="RESEARCH">
-          <Card
-            className="flex cursor-pointer flex-col justify-between gap-4 p-5 transition-colors hover:border-primary/40"
-            onClick={() => onNavigate("research")}
-          >
+              <span>{pct}%</span>
+            </div>
             <div>
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cyan-500/15 text-cyan-400">
-                  <FlaskConical className="h-5 w-5" />
-                </div>
-                <div>
-                  <div className="font-semibold">
-                    {unread > 0
-                      ? `${unread} paper${unread > 1 ? "s" : ""} waiting`
-                      : "Queue clear"}
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    {state.projects.length} research project
-                    {state.projects.length !== 1 ? "s" : ""}
-                  </div>
-                </div>
-              </div>
+              <p className="text-xl font-semibold tracking-tight">{formatDuration(todayMin)} <span className="text-sm font-medium text-muted-foreground">studied</span></p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {todayMin >= goal ? "Goal reached" : `${formatDuration(goal - todayMin)} remaining`}
+              </p>
             </div>
-            <Button variant="outline" size="sm" className="self-start">
-              Continue research <ArrowRight className="h-3.5 w-3.5" />
-            </Button>
-          </Card>
-        </Section>
-
-        <Section title="RECOVERY">
-          <Card className="p-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="font-semibold">
-                  {recoveryAvailable.min > 0
-                    ? "Recreation available"
-                    : "Recovery window complete"}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {recoveryAvailable.min > 0
-                    ? `${recoveryAvailable.min} min unlocked today`
-                    : `Back in ${recoveryAvailable.cooldownText}`}
-                </div>
-              </div>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => onNavigate("games")}
-                disabled={recoveryAvailable.min <= 0}
-              >
-                🎮 Play
-              </Button>
-            </div>
-          </Card>
-        </Section>
+          </div>
+          <Link to="/analytics" className="dashboard-link w-fit">
+            View progress <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        </Card>
       </div>
 
-      {/* Study distribution */}
-      <Section title="Study distribution">
-        <Card className="p-5">
-          <div className="space-y-3">
-            {distribution
-              .filter((d) => d.subject && d.min > 0)
-              .sort((a, b) => b.min - a.min)
-              .map((d) => (
-                <div key={d.subject!.id}>
-                  <div className="mb-1 flex items-center justify-between text-sm">
-                    <span className="flex items-center gap-2">
-                      <span>{d.subject!.emoji}</span>
-                      {d.subject!.name}
-                    </span>
-                    <span className="text-muted-foreground">
-                      {formatDuration(d.min)}
-                    </span>
-                  </div>
-                  <Progress
-                    value={totalDist ? (d.min / totalDist) * 100 : 0}
-                    glow={false}
-                    className="h-1.5"
-                  />
-                </div>
-              ))}
+      <div className="dashboard-grid">
+        <Card className="min-w-0 overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 pt-5 pb-3 sm:px-6">
+            <div>
+              <h2 className="text-lg font-semibold tracking-tight">Today’s plan</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {plan.length} {plan.length === 1 ? "activity" : "activities"} · {formatDuration(planDuration)}
+              </p>
+            </div>
+            <Link to="/study" className="dashboard-link">
+              Change plan <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
           </div>
+          {plan.length ? (
+            <ol className="divide-y divide-border px-5 sm:px-6">
+              {plan.map((item) => {
+                const { icon: Icon, tone } = planStyles[item.category];
+                return (
+                  <li key={item.id} className="plan-row flex items-center gap-3 py-3">
+                    <span className={cn("dashboard-icon", `tone-${tone}`)}>
+                      <Icon className="size-[17px]" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm leading-snug font-semibold break-words">{item.title}</p>
+                      <p className="mt-0.5 text-xs leading-relaxed break-words text-muted-foreground">{item.detail}</p>
+                    </div>
+                    <span className="hidden rounded-md bg-secondary px-2 py-1 text-[11px] font-medium text-muted-foreground capitalize sm:inline">{item.category}</span>
+                    <span className="shrink-0 text-xs font-medium text-muted-foreground tabular-nums">{formatDuration(item.durationMin)}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : (
+            <p className="px-5 pb-5 text-sm text-muted-foreground sm:px-6">Nothing planned for today.</p>
+          )}
         </Card>
-      </Section>
 
-      <SessionModal
-        topicId={sessionTopic?.id || ""}
-        topicName={sessionTopic?.name || ""}
-        subjectName={sessionTopic?.subject}
-        open={!!sessionTopic}
-        onClose={() => setSessionTopic(null)}
-      />
+        <Card className="min-w-0 p-5 sm:p-6">
+          <h2 className="text-lg font-semibold tracking-tight">Study breakdown</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{formatDuration(totalDist)} total study time</p>
+          {studiedSubjects.length ? (
+            <ul className="mt-6 space-y-4">
+              {studiedSubjects.map(({ subject, min }, index) => (
+                <li key={subject!.id}>
+                  <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
+                    <span className="font-medium break-words">{subject!.name}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{formatDuration(min)}</span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden="true">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        backgroundColor: subjectColors[index % subjectColors.length],
+                        width: `${(min / totalDist) * 100}%`,
+                      }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-5 text-sm text-muted-foreground">Log a session to see time by subject.</p>
+          )}
+        </Card>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Link to="/research" className="dashboard-shortcut">
+          <span className="dashboard-icon tone-teal"><FlaskConical className="size-5" aria-hidden="true" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">Research queue</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">
+              {unread ? `${unread} unread ${unread === 1 ? "paper" : "papers"}` : "No unread papers"} · {state.projects.length} {state.projects.length === 1 ? "project" : "projects"}
+            </span>
+          </span>
+          <ArrowRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        </Link>
+        <Link to="/games" className="dashboard-shortcut">
+          <span className="dashboard-icon tone-amber"><Gamepad2 className="size-5" aria-hidden="true" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">Recovery Room</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">
+              {recovery.min > 0 ? `${recovery.min} min available today` : `Daily limit reached · ${recovery.cooldownText}`}
+            </span>
+          </span>
+          <ArrowRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        </Link>
+      </div>
+
+      {nextTopic && (
+        <SessionModal
+          topicId={nextTopic.id}
+          topicName={nextTopic.name}
+          subjectName={nextTopic.subject?.name}
+          open={sessionOpen}
+          onClose={() => setSessionOpen(false)}
+        />
+      )}
     </div>
   );
 }

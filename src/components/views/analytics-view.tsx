@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useMemo } from "react";
 import { useStore } from "@/lib/store";
 import {
@@ -89,7 +87,7 @@ export function AnalyticsView() {
         {/* Weak areas & recommendation */}
         <Card className="p-5">
           <div className="mb-4 flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-amber-400" />
+            <AlertTriangle className="h-4 w-4 text-amber-800 dark:text-amber-300" />
             <h3 className="font-semibold">Weak areas</h3>
           </div>
           {analysis.weak.length === 0 ? (

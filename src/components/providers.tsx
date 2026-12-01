@@ -1,5 +1,3 @@
-"use client";
-
 import { StoreProvider } from "@/lib/store";
 import { ThemeController } from "@/components/theme-controller";
 

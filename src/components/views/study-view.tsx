@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
 import { uid } from "@/lib/types";
@@ -181,7 +179,7 @@ export function StudyView() {
           <Card className="divide-y divide-border/60">
             {due.slice(0, 4).map(({ topic, revision }) => (
               <div key={revision.id} className="flex items-center gap-4 px-5 py-3.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/15 text-amber-800 dark:text-amber-300">
                   <RefreshCcw className="h-4 w-4" />
                 </div>
                 <div className="min-w-0 flex-1">

@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { uid } from "@/lib/types";

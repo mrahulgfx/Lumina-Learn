@@ -1,7 +1,7 @@
 import type { AppState, Preferences } from "./types";
 
 export const defaultPreferences: Preferences = {
-  theme: "dark",
+  theme: "light",
   accent: "violet",
   density: "comfortable",
   animations: true,

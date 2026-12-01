@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -83,7 +81,7 @@ export function WordGame({ onEnd }: GameProps) {
     <div className="flex flex-col items-center">
       <div className="mb-2 flex items-center gap-6 text-sm text-muted-foreground">
         <span>Score: {score}</span>
-        <span className="flex gap-1 text-amber-400">
+        <span className="flex gap-1 text-amber-800 dark:text-amber-300">
           {Array.from({ length: 3 }).map((_, i) => (
             <span key={i} className={i < lives ? "" : "opacity-25"}>❤</span>
           ))}
@@ -98,7 +96,7 @@ export function WordGame({ onEnd }: GameProps) {
             onClick={() => pickPicked(ch)}
             className={cn(
               "flex h-9 w-8 items-center justify-center rounded-md border border-primary/40 bg-primary/10 text-lg font-semibold",
-              guessed && "text-emerald-400"
+              guessed && "text-emerald-800 dark:text-emerald-300"
             )}
           >
             {ch}

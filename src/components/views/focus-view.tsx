@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useEffect, useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
 import { uid } from "@/lib/types";
@@ -150,7 +148,7 @@ export function FocusView() {
                 <div className="flex items-center gap-2">
                   <span className={cn(
                     "flex h-6 w-6 items-center justify-center rounded-full",
-                    f.completed ? "bg-emerald-500/15 text-emerald-400" : "bg-muted text-muted-foreground"
+                    f.completed ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300" : "bg-muted text-muted-foreground"
                   )}>
                     <Check className="h-3.5 w-3.5" />
                   </span>

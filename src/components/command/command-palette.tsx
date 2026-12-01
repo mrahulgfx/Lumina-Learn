@@ -1,19 +1,16 @@
-"use client";
-
-import React, { useEffect, useMemo, useState } from "react";
+import { Fragment, useMemo, useState, type KeyboardEvent } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
 import { useStore } from "@/lib/store";
-import { NAV_ITEMS } from "@/lib/navigation";
-import { Search, CornerDownLeft } from "lucide-react";
+import { NAV_ITEMS, type ViewId } from "@/lib/navigation";
+import { Search, CornerDownLeft, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { ViewId } from "@/components/layout/shell";
 
 type Result = {
   id: string;
   group: string;
   label: string;
   sublabel?: string;
-  view?: ViewId;
-  action?: () => void;
+  view: ViewId;
 };
 
 export function CommandPalette({
@@ -50,7 +47,7 @@ export function CommandPalette({
         group: "Navigate",
         label: n.label,
         sublabel: n.hint,
-        view: n.id as ViewId,
+        view: n.id,
       });
     });
 
@@ -111,46 +108,36 @@ export function CommandPalette({
     return filtered.slice(0, 12);
   }, [state, query]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        setActive((a) => (a + 1) % results.length);
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        setActive((a) => (a - 1 + results.length) % results.length);
-      } else if (e.key === "Enter") {
-        const r = results[active];
-        if (r?.view) {
-          setView(r.view);
-          setOpen(false);
-        }
-      } else if (e.key === "Escape") {
-        setOpen(false);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, results, active, setView, setOpen]);
+  function select(result: Result) {
+    setView(result.view);
+    setOpen(false);
+  }
 
-  if (!open) return null;
-
-  let lastGroup = "";
+  function onSearchKey(event: KeyboardEvent<HTMLInputElement>) {
+    if (!results.length) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      setActive((index) => (index + step + results.length) % results.length);
+    } else if (event.key === "Enter" && results[active]) {
+      event.preventDefault();
+      select(results[active]);
+    }
+  }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4 pt-[12vh] backdrop-blur-sm"
-      onClick={() => setOpen(false)}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-border bg-popover shadow-2xl neon-glow"
+    <Dialog.Portal>
+      <Dialog.Overlay className="fixed inset-0 z-40 bg-black/45 backdrop-blur-sm" />
+      <Dialog.Content
+        aria-describedby={undefined}
+        className="fixed top-[12vh] left-1/2 z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-2xl border border-border bg-popover shadow-2xl"
       >
-        <div className="flex items-center gap-3 border-b border-border px-4 py-3.5">
-          <Search className="h-4 w-4 text-muted-foreground" />
+        <Dialog.Title className="sr-only">Search workspace</Dialog.Title>
+        <div className="flex items-center gap-3 border-b border-border px-4 py-2">
+          <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <input
-            autoFocus
+            aria-label="Search everything"
+            onKeyDown={onSearchKey}
             placeholder="Search everything…"
             value={query}
             onChange={(e) => {
@@ -159,22 +146,21 @@ export function CommandPalette({
             }}
             className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           />
-          <kbd className="rounded border border-border bg-secondary px-1.5 text-[10px] text-muted-foreground">
-            ESC
-          </kbd>
+          <Dialog.Close className="grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-secondary" aria-label="Close search">
+            <X className="size-4" aria-hidden="true" />
+          </Dialog.Close>
         </div>
 
         <div className="max-h-[50vh] overflow-y-auto p-2 scrollbar-thin">
           {results.length === 0 && (
-            <div className="px-4 py-8 text-center text-sm text-muted-foreground">
+            <div className="px-4 py-8 text-center text-sm text-muted-foreground" role="status">
               No results for “{query}”
             </div>
           )}
           {results.map((r, i) => {
-            const showGroup = r.group !== lastGroup;
-            lastGroup = r.group;
+            const showGroup = r.group !== results[i - 1]?.group;
             return (
-              <React.Fragment key={r.id}>
+              <Fragment key={r.id}>
                 {showGroup && (
                   <div className="px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
                     {r.group}
@@ -182,12 +168,8 @@ export function CommandPalette({
                 )}
                 <button
                   onMouseEnter={() => setActive(i)}
-                  onClick={() => {
-                    if (r.view) {
-                      setView(r.view);
-                      setOpen(false);
-                    }
-                  }}
+                  type="button"
+                  onClick={() => select(r)}
                   className={cn(
                     "flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors",
                     active === i ? "bg-primary/15 text-foreground" : "text-foreground"
@@ -202,14 +184,14 @@ export function CommandPalette({
                     )}
                   </div>
                   {active === i && (
-                    <CornerDownLeft className="h-3.5 w-3.5 shrink-0 text-primary" />
+                    <CornerDownLeft className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
                   )}
                 </button>
-              </React.Fragment>
+              </Fragment>
             );
           })}
         </div>
-      </div>
-    </div>
+      </Dialog.Content>
+    </Dialog.Portal>
   );
 }
